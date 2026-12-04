@@ -1,5 +1,6 @@
 [versions]
 sqldelight = "2.0.2"
+sherpaOnnx = "2.0.3"
 
 agp = "9.0.1"
 android-compileSdk = "36"
@@ -17,6 +18,7 @@ kotlin = "2.4.10"
 material3 = "1.11.0-alpha07"
 
 [libraries]
+sherpa-onnx = { module = "com.github.k2-fsa.sherpa-onnx:sherpa-onnx", version.ref = "sherpaOnnx" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 junit = { module = "junit:junit", version.ref = "junit" }

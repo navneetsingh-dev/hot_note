@@ -18,3 +18,13 @@ interface VoiceNoteTranscriber {
 
 @Composable
 expect fun rememberVoiceNoteTranscriber(): VoiceNoteTranscriber
+@Composable
+expect fun PlatformVoiceLectureBridge(
+    viewModel: NoteViewModel,
+    content: @Composable (
+        isRecording: Boolean,
+        liveTranscript: String,
+        onToggleRecording: () -> Unit,
+        onSaveDraft: () -> Unit
+    ) -> Unit
+)
