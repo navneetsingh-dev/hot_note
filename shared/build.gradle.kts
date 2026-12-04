@@ -26,7 +26,6 @@ kotlin {
 
        androidResources {
            enable = true
-           noCompress += listOf("onnx", "txt")
        }
        withHostTest {
            isIncludeAndroidResources = true
@@ -44,7 +43,6 @@ kotlin {
             implementation(libs.compose.uiTooling)
             implementation(libs.sqldelight.android)
             implementation(libs.androidx.activity.compose)
-            implementation(files("libs/sherpa-onnx-2.0.3.aar"))
         }
         /*
         iosMain.dependencies {

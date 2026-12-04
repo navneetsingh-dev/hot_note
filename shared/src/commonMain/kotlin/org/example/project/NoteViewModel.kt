@@ -417,8 +417,4 @@ class NoteViewModel(
         super.onCleared()
         driver?.close()
     }
-    fun saveTranscribedNote(draft: VoiceNoteDraft) {
-        if (draft.formattedContent.isBlank()) return
-        saveNote(title = draft.title, content = draft.formattedContent)
-    }
 }
