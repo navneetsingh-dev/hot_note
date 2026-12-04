@@ -124,128 +124,50 @@ fun App(driverFactory: DatabaseDriverFactory) {
         }
     }
 
-    OneNoteTheme {
-        if (isEditorOpen) {
-            PlatformBackHandler { isEditorOpen = false }
-            val targetSection = allSections.firstOrNull {
-                it.id == (editorNote?.sectionId ?: activeSectionId)
-            }
-            OneNoteEditorScreen(
-                existingNote = editorNote,
-                sectionName = targetSection?.name ?: "Quick Notes",
-                sectionColorHex = targetSection?.colorHex ?: "#7719AA",
-                startInDrawMode = editorDrawStart,
-                onSave = { title, content, attachmentsJson ->
-                    viewModel.saveNote(
-                        title = title,
-                        content = content,
-                        existingNote = editorNote,
-                        attachmentsJson = attachmentsJson
-                    )
-                    isEditorOpen = false
-                    editorNote = null
-                },
-                onShareNote = { note ->
-                    isEditorOpen = false
-                    noteToShareP2p = note
-                    viewModel.setDestination(AppDestination.P2P_SHARE)
-                },
-                onCancel = {
-                    isEditorOpen = false
-                    editorNote = null
+    PlatformVoiceLectureBridge(viewModel = viewModel) { isRecording, liveTranscript, onToggleRecording, _ ->
+        OneNoteTheme {
+            if (isEditorOpen) {
+                PlatformBackHandler { isEditorOpen = false }
+                val targetSection = allSections.firstOrNull {
+                    it.id == (editorNote?.sectionId ?: activeSectionId)
                 }
-            )
-        } else if (destination == AppDestination.HOME && homePreviewNote != null) {
-            PlatformBackHandler { homePreviewNoteId = null }
-            val sec = allSections.firstOrNull { it.id == homePreviewNote.sectionId }
-            Scaffold(
-                contentWindowInsets = WindowInsets.safeDrawing,
-                snackbarHost = { SnackbarHost(snackbarHostState) },
-                topBar = {
-                    TopAppBar(
-                        title = { Text(sec?.name ?: "Page", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        navigationIcon = {
-                            TextButton(onClick = { homePreviewNoteId = null }) {
-                                Text("< Home", color = Color.White)
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = OneNotePurple,
-                            titleContentColor = Color.White
+                OneNoteEditorScreen(
+                    existingNote = editorNote,
+                    sectionName = targetSection?.name ?: "Quick Notes",
+                    sectionColorHex = targetSection?.colorHex ?: "#7719AA",
+                    startInDrawMode = editorDrawStart,
+                    onSave = { title, content, attachmentsJson ->
+                        viewModel.saveNote(
+                            title = title,
+                            content = content,
+                            existingNote = editorNote,
+                            attachmentsJson = attachmentsJson
                         )
-                    )
-                }
-            ) { innerPadding ->
-                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                    OneNoteViewerPane(
-                        note = homePreviewNote,
-                        sectionColorHex = sec?.colorHex ?: "#7719AA",
-                        onEdit = {
-                            editorNote = homePreviewNote
-                            editorDrawStart = false
-                            isEditorOpen = true
-                        },
-                        onTogglePin = { viewModel.togglePin(homePreviewNote) },
-                        onShareP2p = {
-                            homePreviewNoteId = null
-                            noteToShareP2p = homePreviewNote
-                            viewModel.setDestination(AppDestination.P2P_SHARE)
-                        },
-                        onUpdateContent = { updated ->
-                            viewModel.saveNote(
-                                title = homePreviewNote.title,
-                                content = updated,
-                                existingNote = homePreviewNote
-                            )
-                        },
-                        onOpenAttachment = { att ->
-                            p2pController.openReceivedFile(att.path, att.mimeType)
-                        }
-                    )
-                }
-            }
-        } else {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val isTablet = maxWidth >= 840.dp
-
+                        isEditorOpen = false
+                        editorNote = null
+                    },
+                    onShareNote = { note ->
+                        isEditorOpen = false
+                        noteToShareP2p = note
+                        viewModel.setDestination(AppDestination.P2P_SHARE)
+                    },
+                    onCancel = {
+                        isEditorOpen = false
+                        editorNote = null
+                    }
+                )
+            } else if (destination == AppDestination.HOME && homePreviewNote != null) {
+                PlatformBackHandler { homePreviewNoteId = null }
+                val sec = allSections.firstOrNull { it.id == homePreviewNote.sectionId }
                 Scaffold(
                     contentWindowInsets = WindowInsets.safeDrawing,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     topBar = {
                         TopAppBar(
-                            title = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(
-                                        color = Color.White.copy(alpha = 0.2f),
-                                        shape = RoundedCornerShape(6.dp)
-                                    ) {
-                                        Text(
-                                            text = "N",
-                                            color = Color.White,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text("Hot Note", fontWeight = FontWeight.Bold)
-                                }
-                            },
-                            actions = {
-                                if (serverState.isRunning) {
-                                    Surface(
-                                        color = Color(0xFF217346),
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier
-                                            .padding(end = 12.dp)
-                                            .clickable { viewModel.setDestination(AppDestination.P2P_SHARE) }
-                                    ) {
-                                        Text(
-                                            text = "P2P Live :${serverState.port}",
-                                            color = Color.White,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                        )
-                                    }
+                            title = { Text(sec?.name ?: "Page", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            navigationIcon = {
+                                TextButton(onClick = { homePreviewNoteId = null }) {
+                                    Text("< Home", color = Color.White)
                                 }
                             },
                             colors = TopAppBarDefaults.topAppBarColors(
@@ -253,163 +175,243 @@ fun App(driverFactory: DatabaseDriverFactory) {
                                 titleContentColor = Color.White
                             )
                         )
-                    },
-                    bottomBar = {
-                        if (!isTablet) {
-                            NavigationBar {
-                                NavigationBarItem(
-                                    selected = destination == AppDestination.HOME,
-                                    onClick = { viewModel.setDestination(AppDestination.HOME) },
-                                    icon = { Text("⌂", style = MaterialTheme.typography.titleMedium) },
-                                    label = { Text("Home") }
-                                )
-                                NavigationBarItem(
-                                    selected = destination == AppDestination.NOTEBOOKS,
-                                    onClick = {
-                                        if (activeFolderId == null && folders.isNotEmpty()) {
-                                            viewModel.selectFolder(folders.first().id)
-                                        }
-                                        viewModel.setDestination(AppDestination.NOTEBOOKS)
-                                    },
-                                    icon = { Text("▤", style = MaterialTheme.typography.titleMedium) },
-                                    label = { Text("Notebooks") }
-                                )
-                                NavigationBarItem(
-                                    selected = destination == AppDestination.P2P_SHARE,
-                                    onClick = { viewModel.setDestination(AppDestination.P2P_SHARE) },
-                                    icon = { Text("⇄", style = MaterialTheme.typography.titleMedium) },
-                                    label = { Text("P2P Share") }
-                                )
-                            }
-                        }
                     }
                 ) { innerPadding ->
-                    Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                        if (isTablet) {
-                            NavigationRail(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                            ) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                NavigationRailItem(
-                                    selected = destination == AppDestination.HOME,
-                                    onClick = { viewModel.setDestination(AppDestination.HOME) },
-                                    icon = { Text("⌂", style = MaterialTheme.typography.titleLarge) },
-                                    label = { Text("Home") }
+                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                        OneNoteViewerPane(
+                            note = homePreviewNote,
+                            sectionColorHex = sec?.colorHex ?: "#7719AA",
+                            onEdit = {
+                                editorNote = homePreviewNote
+                                editorDrawStart = false
+                                isEditorOpen = true
+                            },
+                            onTogglePin = { viewModel.togglePin(homePreviewNote) },
+                            onShareP2p = {
+                                homePreviewNoteId = null
+                                noteToShareP2p = homePreviewNote
+                                viewModel.setDestination(AppDestination.P2P_SHARE)
+                            },
+                            onUpdateContent = { updated ->
+                                viewModel.saveNote(
+                                    title = homePreviewNote.title,
+                                    content = updated,
+                                    existingNote = homePreviewNote
                                 )
-                                NavigationRailItem(
-                                    selected = destination == AppDestination.NOTEBOOKS,
-                                    onClick = {
-                                        if (activeFolderId == null && folders.isNotEmpty()) {
-                                            viewModel.selectFolder(folders.first().id)
+                            },
+                            onOpenAttachment = { att ->
+                                p2pController.openReceivedFile(att.path, att.mimeType)
+                            }
+                        )
+                    }
+                }
+            } else {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val isTablet = maxWidth >= 840.dp
+
+                    Scaffold(
+                        contentWindowInsets = WindowInsets.safeDrawing,
+                        snackbarHost = { SnackbarHost(snackbarHostState) },
+                        topBar = {
+                            TopAppBar(
+                                title = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Surface(
+                                            color = Color.White.copy(alpha = 0.2f),
+                                            shape = RoundedCornerShape(6.dp)
+                                        ) {
+                                            Text(
+                                                text = "N",
+                                                color = Color.White,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
                                         }
-                                        viewModel.setDestination(AppDestination.NOTEBOOKS)
-                                    },
-                                    icon = { Text("▤", style = MaterialTheme.typography.titleLarge) },
-                                    label = { Text("Notebooks") }
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text("Hot Note", fontWeight = FontWeight.Bold)
+                                    }
+                                },
+                                actions = {
+                                    if (serverState.isRunning) {
+                                        Surface(
+                                            color = Color(0xFF217346),
+                                            shape = RoundedCornerShape(16.dp),
+                                            modifier = Modifier
+                                                .padding(end = 12.dp)
+                                                .clickable { viewModel.setDestination(AppDestination.P2P_SHARE) }
+                                        ) {
+                                            Text(
+                                                text = "P2P Live :${serverState.port}",
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                            )
+                                        }
+                                    }
+                                },
+                                colors = TopAppBarDefaults.topAppBarColors(
+                                    containerColor = OneNotePurple,
+                                    titleContentColor = Color.White
                                 )
-                                NavigationRailItem(
-                                    selected = destination == AppDestination.P2P_SHARE,
-                                    onClick = { viewModel.setDestination(AppDestination.P2P_SHARE) },
-                                    icon = { Text("⇄", style = MaterialTheme.typography.titleLarge) },
-                                    label = { Text("P2P") }
-                                )
+                            )
+                        },
+                        bottomBar = {
+                            if (!isTablet) {
+                                NavigationBar {
+                                    NavigationBarItem(
+                                        selected = destination == AppDestination.HOME,
+                                        onClick = { viewModel.setDestination(AppDestination.HOME) },
+                                        icon = { Text("⌂", style = MaterialTheme.typography.titleMedium) },
+                                        label = { Text("Home") }
+                                    )
+                                    NavigationBarItem(
+                                        selected = destination == AppDestination.NOTEBOOKS,
+                                        onClick = {
+                                            if (activeFolderId == null && folders.isNotEmpty()) {
+                                                viewModel.selectFolder(folders.first().id)
+                                            }
+                                            viewModel.setDestination(AppDestination.NOTEBOOKS)
+                                        },
+                                        icon = { Text("▤", style = MaterialTheme.typography.titleMedium) },
+                                        label = { Text("Notebooks") }
+                                    )
+                                    NavigationBarItem(
+                                        selected = destination == AppDestination.P2P_SHARE,
+                                        onClick = { viewModel.setDestination(AppDestination.P2P_SHARE) },
+                                        icon = { Text("⇄", style = MaterialTheme.typography.titleMedium) },
+                                        label = { Text("P2P Share") }
+                                    )
+                                }
                             }
                         }
-
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                            when (destination) {
-                                AppDestination.HOME -> {
-                                    HomeScreen(
-                                        notes = homeNotes,
-                                        folders = folders,
-                                        sections = allSections,
-                                        searchQuery = searchQuery,
-                                        activeFilter = noteFilter,
-                                        onSearchChange = { viewModel.updateSearchQuery(it) },
-                                        onFilterChange = { viewModel.setFilter(it) },
-                                        onNoteClick = { note -> homePreviewNoteId = note.id },
-                                        onNewTextNote = {
-                                            editorNote = null
-                                            editorDrawStart = false
-                                            isEditorOpen = true
+                    ) { innerPadding ->
+                        Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                            if (isTablet) {
+                                NavigationRail(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                ) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    NavigationRailItem(
+                                        selected = destination == AppDestination.HOME,
+                                        onClick = { viewModel.setDestination(AppDestination.HOME) },
+                                        icon = { Text("⌂", style = MaterialTheme.typography.titleLarge) },
+                                        label = { Text("Home") }
+                                    )
+                                    NavigationRailItem(
+                                        selected = destination == AppDestination.NOTEBOOKS,
+                                        onClick = {
+                                            if (activeFolderId == null && folders.isNotEmpty()) {
+                                                viewModel.selectFolder(folders.first().id)
+                                            }
+                                            viewModel.setDestination(AppDestination.NOTEBOOKS)
                                         },
-                                        onNewInkNote = {
-                                            editorNote = null
-                                            editorDrawStart = true
-                                            isEditorOpen = true
-                                        },
-                                        onOpenP2pShare = { viewModel.setDestination(AppDestination.P2P_SHARE) },
-                                        onTogglePin = { viewModel.togglePin(it) },
-                                        onDeleteNote = { viewModel.deleteNoteById(it.id) }
+                                        icon = { Text("▤", style = MaterialTheme.typography.titleLarge) },
+                                        label = { Text("Notebooks") }
+                                    )
+                                    NavigationRailItem(
+                                        selected = destination == AppDestination.P2P_SHARE,
+                                        onClick = { viewModel.setDestination(AppDestination.P2P_SHARE) },
+                                        icon = { Text("⇄", style = MaterialTheme.typography.titleLarge) },
+                                        label = { Text("P2P") }
                                     )
                                 }
+                            }
 
-                                AppDestination.NOTEBOOKS -> {
-                                    NotebooksScreen(
-                                        folders = folders,
-                                        allSections = allSections,
-                                        activeFolderId = activeFolderId,
-                                        activeSectionId = activeSectionId,
-                                        noteState = noteState,
-                                        selectedNote = selectedNotebookNote,
-                                        onSelectFolder = { viewModel.selectFolder(it) },
-                                        onSelectSection = { viewModel.selectSection(it) },
-                                        onSelectNote = { viewModel.selectNote(it?.id) },
-                                        onCreateFolder = { name, color -> viewModel.createFolder(name, color) },
-                                        onDeleteFolder = { viewModel.deleteFolder(it) },
-                                        onCreateSection = { fId, name, color -> viewModel.createSection(fId, name, color) },
-                                        onDeleteSection = { viewModel.deleteSection(it) },
-                                        onCreateNewNote = {
-                                            editorNote = null
-                                            editorDrawStart = false
-                                            isEditorOpen = true
-                                        },
-                                        onEditNote = { note ->
-                                            editorNote = note
-                                            editorDrawStart = false
-                                            isEditorOpen = true
-                                        },
-                                        onDeleteNote = { viewModel.deleteNoteById(it.id) },
-                                        onTogglePin = { viewModel.togglePin(it) },
-                                        onShareNoteP2p = { note ->
-                                            noteToShareP2p = note
-                                            viewModel.setDestination(AppDestination.P2P_SHARE)
-                                        },
-                                        onUpdateNoteContent = { note, updated ->
-                                            viewModel.saveNote(
-                                                title = note.title,
-                                                content = updated,
-                                                existingNote = note
-                                            )
-                                        },
-                                        onOpenAttachment = { path, mime ->
-                                            p2pController.openReceivedFile(path, mime)
-                                        }
-                                    )
-                                }
+                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                when (destination) {
+                                    AppDestination.HOME -> {
+                                        HomeScreen(
+                                            notes = homeNotes,
+                                            folders = folders,
+                                            sections = allSections,
+                                            searchQuery = searchQuery,
+                                            activeFilter = noteFilter,
+                                            onSearchChange = { viewModel.updateSearchQuery(it) },
+                                            onFilterChange = { viewModel.setFilter(it) },
+                                            onNoteClick = { note -> homePreviewNoteId = note.id },
+                                            onNewTextNote = {
+                                                editorNote = null
+                                                editorDrawStart = false
+                                                isEditorOpen = true
+                                            },
+                                            onNewInkNote = {
+                                                editorNote = null
+                                                editorDrawStart = true
+                                                isEditorOpen = true
+                                            },
+                                            onOpenP2pShare = { viewModel.setDestination(AppDestination.P2P_SHARE) },
+                                            onTogglePin = { viewModel.togglePin(it) },
+                                            onDeleteNote = { viewModel.deleteNoteById(it.id) }
+                                        )
+                                    }
 
-                                AppDestination.P2P_SHARE -> {
-                                    P2pShareScreen(
-                                        p2pController = p2pController,
-                                        notes = allNotes,
-                                        sharedFiles = sharedFiles,
-                                        preselectedNoteToShare = noteToShareP2p,
-                                        onClearPreselectedNote = { noteToShareP2p = null }
-                                    )
+                                    AppDestination.NOTEBOOKS -> {
+                                        NotebooksScreen(
+                                            folders = folders,
+                                            allSections = allSections,
+                                            activeFolderId = activeFolderId,
+                                            activeSectionId = activeSectionId,
+                                            noteState = noteState,
+                                            selectedNote = selectedNotebookNote,
+                                            onSelectFolder = { viewModel.selectFolder(it) },
+                                            onSelectSection = { viewModel.selectSection(it) },
+                                            onSelectNote = { viewModel.selectNote(it?.id) },
+                                            onCreateFolder = { name, color -> viewModel.createFolder(name, color) },
+                                            onDeleteFolder = { viewModel.deleteFolder(it) },
+                                            onCreateSection = { fId, name, color -> viewModel.createSection(fId, name, color) },
+                                            onDeleteSection = { viewModel.deleteSection(it) },
+                                            onCreateNewNote = {
+                                                editorNote = null
+                                                editorDrawStart = false
+                                                isEditorOpen = true
+                                            },
+                                            onEditNote = { note ->
+                                                editorNote = note
+                                                editorDrawStart = false
+                                                isEditorOpen = true
+                                            },
+                                            onDeleteNote = { viewModel.deleteNoteById(it.id) },
+                                            onTogglePin = { viewModel.togglePin(it) },
+                                            onShareNoteP2p = { note ->
+                                                noteToShareP2p = note
+                                                viewModel.setDestination(AppDestination.P2P_SHARE)
+                                            },
+                                            onUpdateNoteContent = { note, updated ->
+                                                viewModel.saveNote(
+                                                    title = note.title,
+                                                    content = updated,
+                                                    existingNote = note
+                                                )
+                                            },
+                                            onOpenAttachment = { path, mime ->
+                                                p2pController.openReceivedFile(path, mime)
+                                            }
+                                        )
+                                    }
+
+                                    AppDestination.P2P_SHARE -> {
+                                        P2pShareScreen(
+                                            p2pController = p2pController,
+                                            notes = allNotes,
+                                            sharedFiles = sharedFiles,
+                                            preselectedNoteToShare = noteToShareP2p,
+                                            onClearPreselectedNote = { noteToShareP2p = null }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // Conflict Resolution Dialog (Issue #18 & #21)
-        pendingConflicts.firstOrNull()?.let { conflict ->
-            ConflictResolutionDialog(
-                conflict = conflict,
-                onResolve = { resolution -> viewModel.resolveConflict(conflict, resolution) }
-            )
+            // Conflict Resolution Dialog (Issue #18 & #21)
+            pendingConflicts.firstOrNull()?.let { conflict ->
+                ConflictResolutionDialog(
+                    conflict = conflict,
+                    onResolve = { resolution -> viewModel.resolveConflict(conflict, resolution) }
+                )
+            }
         }
     }
 }
